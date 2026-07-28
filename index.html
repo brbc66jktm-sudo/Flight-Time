@@ -1079,6 +1079,44 @@ function setProgress(show, text = '') {
 }
 
 // ═══════════════════════════════════════════════════════════════════
+// STREAMING PLATFORM DIRECT LINKS
+// ═══════════════════════════════════════════════════════════════════
+const PROVIDER_URLS = {
+  'Netflix':                 t => `https://www.netflix.com/search?q=${encodeURIComponent(t)}`,
+  'Amazon Prime Video':      t => `https://www.primevideo.com/search/ref=atv_nb_sr?phrase=${encodeURIComponent(t)}`,
+  'Prime Video':             t => `https://www.primevideo.com/search/ref=atv_nb_sr?phrase=${encodeURIComponent(t)}`,
+  'Disney Plus':             t => `https://www.disneyplus.com/search?q=${encodeURIComponent(t)}`,
+  'Disney+ Hotstar':         t => `https://www.hotstar.com/in/search?q=${encodeURIComponent(t)}`,
+  'Hotstar':                 t => `https://www.hotstar.com/in/search?q=${encodeURIComponent(t)}`,
+  'Apple TV Plus':           t => `https://tv.apple.com/search?term=${encodeURIComponent(t)}`,
+  'Apple TV+':               t => `https://tv.apple.com/search?term=${encodeURIComponent(t)}`,
+  'JioCinema':               t => `https://www.jiocinema.com/search/${encodeURIComponent(t)}`,
+  'ZEE5':                    t => `https://www.zee5.com/search?q=${encodeURIComponent(t)}`,
+  'SonyLIV':                 t => `https://www.sonyliv.com/search?q=${encodeURIComponent(t)}`,
+  'Mubi':                    t => `https://mubi.com/en/search?q=${encodeURIComponent(t)}`,
+  'Max':                     t => `https://www.max.com/search?q=${encodeURIComponent(t)}`,
+  'HBO Max':                 t => `https://www.hbomax.com/search?q=${encodeURIComponent(t)}`,
+  'Hulu':                    t => `https://www.hulu.com/search?q=${encodeURIComponent(t)}`,
+  'Paramount Plus':          t => `https://www.paramountplus.com/search/${encodeURIComponent(t)}/`,
+  'Peacock':                 t => `https://www.peacocktv.com/watch/home?q=${encodeURIComponent(t)}`,
+  'Criterion Channel':       t => `https://www.criterionchannel.com/search?q=${encodeURIComponent(t)}`,
+  'YouTube Premium':         t => `https://www.youtube.com/results?search_query=${encodeURIComponent(t)}`,
+  'Voot':                    t => `https://www.voot.com/search?q=${encodeURIComponent(t)}`,
+  'Aha':                     t => `https://www.aha.video/search?q=${encodeURIComponent(t)}`,
+  'ALTBalaji':               t => `https://www.altbalaji.com/search/${encodeURIComponent(t)}`,
+};
+
+function providerUrl(providerName, title) {
+  const fn = PROVIDER_URLS[providerName];
+  return fn ? fn(title) : null;
+}
+
+function justWatchUrl(title) {
+  const cc = (S.countryCode || 'IN').toLowerCase();
+  return `https://www.justwatch.com/${cc}/search?q=${encodeURIComponent(title)}`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
 // RENDER CARD
 // ═══════════════════════════════════════════════════════════════════
 function appendCard(item) {
@@ -1117,17 +1155,24 @@ function appendCard(item) {
   const qHTML   = qBadges.map(b => `<span class="badge ${b.cls}">${b.label}</span>`).join(' ');
 
   // Streaming provider logos (max 5)
-  const provHTML = (item.providers || []).slice(0, 5).map(p =>
-    `<img class="provider-logo" src="https://image.tmdb.org/t/p/w45${p.logo_path}" title="${p.provider_name}" alt="${p.provider_name}">`
-  ).join('');
+  const provHTML = (item.providers || []).slice(0, 5).map(p => {
+    const url = providerUrl(p.provider_name, title);
+    const img = `<img class="provider-logo" src="https://image.tmdb.org/t/p/w45${p.logo_path}" title="${p.provider_name}" alt="${p.provider_name}" style="border:2px solid transparent;" onmouseover="this.style.border='2px solid #3b82f6'" onmouseout="this.style.border='2px solid transparent'">`;
+    return url
+      ? `<a href="${url}" target="_blank" rel="noopener" title="Watch on ${p.provider_name}">${img}</a>`
+      : img;
+  }).join('');
 
   el.innerHTML = `
     ${img}
     <div class="card-body">
       <div class="card-title">
-        ${item.watchLink
-          ? `<a href="${item.watchLink}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">${title} <span style="font-size:10px;color:#9ca3af;">↗</span></a>`
-          : title}
+        <a href="${justWatchUrl(title)}" target="_blank" rel="noopener"
+          style="color:inherit;text-decoration:none;"
+          onmouseover="this.style.textDecoration='underline'"
+          onmouseout="this.style.textDecoration='none'">
+          ${title} <span style="font-size:10px;color:#9ca3af;">↗</span>
+        </a>
       </div>
       <div class="card-meta">${badge} ${cert} ${rating} · ${meta}</div>
       ${qHTML ? `<div style="margin-top:4px;">${qHTML}</div>` : ''}

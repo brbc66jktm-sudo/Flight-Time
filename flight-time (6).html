@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flight Time — Core Build</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f0f2f5;
+      color: #1a1a1a;
+      padding: 24px 16px;
+    }
+    .wrap { max-width: 860px; margin: 0 auto; }
+    h1 { font-size: 22px; font-weight: 700; margin-bottom: 20px; }
+    h2 { font-size: 16px; font-weight: 600; margin-bottom: 14px; }
+    .section {
+      background: #fff;
+      border: 1px solid #e2e4e8;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .section.hidden { display: none; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #555; margin-top: 12px; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.4px; }
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    select {
+      width: 100%; padding: 9px 12px;
+      border: 1px solid #d0d3d8; border-radius: 7px;
+      font-size: 14px; color: #1a1a1a; outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus { border-color: #3b82f6; }
+    input[type="file"] { font-size: 13px; margin-top: 4px; width: 100%; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 9px 16px; border: none; border-radius: 7px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      margin-top: 12px; transition: background 0.15s;
+    }
+    .btn-primary { background: #3b82f6; color: #fff; }
+    .btn-primary:hover { background: #2563eb; }
+    .btn-primary:disabled { background: #93c5fd; cursor: not-allowed; }
+    .btn-secondary { background: #6b7280; color: #fff; }
+    .btn-secondary:hover { background: #4b5563; }
+    .btn-ghost { background: #f3f4f6; color: #374151; border: 1px solid #d1d5db; }
+    .btn-ghost:hover { background: #e5e7eb; }
+    .divider { border: none; border-top: 1px solid #eee; margin: 16px 0; }
+    .msg-error   { color: #dc2626; font-size: 13px; margin-top: 8px; padding: 8px 12px; background: #fef2f2; border-radius: 6px; }
+    .msg-success { color: #16a34a; font-size: 13px; margin-top: 8px; padding: 8px 12px; background: #f0fdf4; border-radius: 6px; }
+    .msg-info    { font-size: 13px; margin-top: 8px; padding: 12px 14px; background: #eff6ff; border-left: 3px solid #3b82f6; border-radius: 6px; }
+    .spinner {
+      width: 14px; height: 14px; border: 2px solid #e5e7eb;
+      border-top-color: #3b82f6; border-radius: 50%;
+      animation: spin 0.7s linear infinite; display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .progress-text { font-size: 13px; color: #6b7280; margin-top: 8px; display: flex; align-items: center; gap: 6px; }
+    /* Cards */
+    .card {
+      display: flex; gap: 12px; padding: 12px;
+      border: 1px solid #e5e7eb; border-radius: 8px; margin-top: 10px;
+    }
+    .card-poster { width: 54px; height: 80px; object-fit: cover; border-radius: 5px; flex-shrink: 0; }
+    .card-no-poster {
+      width: 54px; height: 80px; border-radius: 5px; flex-shrink: 0;
+      background: #f3f4f6; display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+    }
+    .card-body { flex: 1; min-width: 0; }
+    .card-title { font-size: 14px; font-weight: 600; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-meta  { font-size: 12px; color: #6b7280; margin-bottom: 4px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .card-overview { font-size: 12px; color: #4b5563; line-height: 1.4; }
+    /* Badges */
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+    .badge-movie      { background: #dbeafe; color: #1d4ed8; }
+    .badge-tv         { background: #ede9fe; color: #6d28d9; }
+    .badge-mini       { background: #fce7f3; color: #9d174d; }
+    .badge-collection { background: #fff7ed; color: #c2410c; }
+    .badge-cert       { background: #fef9c3; color: #713f12; }
+    .badge-trending   { background: #fff1f2; color: #be123c; }
+    .badge-acclaimed  { background: #fefce8; color: #854d0e; }
+    .badge-rated      { background: #f0fdf4; color: #166534; }
+    .provider-logo    { width: 20px; height: 20px; border-radius: 4px; object-fit: cover; vertical-align: middle; }
+    .providers-row    { display: flex; align-items: center; gap: 4px; margin-top: 5px; flex-wrap: wrap; }
+    /* Genres */
+    #genreContainer { margin-top: 8px; }
+    .genre-pill {
+      display: inline-block; padding: 4px 11px; border: 1px solid #d1d5db;
+      border-radius: 20px; font-size: 12px; cursor: pointer; margin: 3px;
+      transition: all 0.12s; user-select: none;
+    }
+    .genre-pill:hover   { border-color: #3b82f6; color: #2563eb; }
+    .genre-pill.active  { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+    /* Fit planner */
+    .fit-combo {
+      border: 2px solid #3b82f6; border-radius: 9px; padding: 16px; margin-top: 12px;
+    }
+    .fit-combo h3 { font-size: 14px; color: #1d4ed8; margin-bottom: 8px; }
+    .fit-combo ul { margin-left: 16px; font-size: 13px; margin-bottom: 6px; }
+    .fit-combo li { margin-bottom: 3px; }
+    .fit-meta { font-size: 12px; color: #6b7280; margin-top: 6px; }
+    .fit-note { font-size: 12px; color: #2563eb; margin-top: 4px; font-weight: 500; }
+    /* Airport autocomplete */
+    .airport-wrap { position: relative; }
+    .airport-dropdown {
+      display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+      background: #fff; border: 1px solid #d1d5db; border-radius: 8px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.10); z-index: 200; max-height: 220px; overflow-y: auto;
+    }
+    .airport-dropdown.open { display: block; }
+    .ap-opt {
+      padding: 9px 12px; cursor: pointer; border-bottom: 1px solid #f3f4f6; font-size: 13px;
+    }
+    .ap-opt:last-child { border-bottom: none; }
+    .ap-opt:hover { background: #f0f7ff; }
+    .ap-iata { font-weight: 700; color: #2563eb; margin-right: 6px; font-size: 12px; }
+    .ap-city { font-weight: 600; }
+    .ap-country { color: #9ca3af; font-size: 11px; margin-left: 4px; }
+    /* Rec count bar */
+    #recBar { font-size: 13px; color: #6b7280; margin-bottom: 10px; }
+    /* Raw data toggle */
+    details summary { cursor: pointer; font-size: 12px; color: #9ca3af; margin-top: 6px; }
+    pre { font-size: 11px; background: #f9fafb; padding: 10px; border-radius: 6px; overflow: auto; margin-top: 6px; max-height: 200px; }
+    /* Two-col layout for filters */
+    .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 500px) { .filter-row { grid-template-columns: 1fr; } }
+    .load-more-row { text-align: center; margin-top: 16px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>✈️ Flight Time — Core Build</h1>
+
+  <!-- ──────────────────────────────── API KEYS ──────────────────────────────── -->
+  <div class="section" id="secKeys">
+    <h2>🔑 API Keys</h2>
+    <label>Gemini API Key <span style="font-weight:400;color:#9ca3af;">(for boarding pass reading)</span></label>
+    <input type="password" id="geminiKey" placeholder="AIzaSy…">
+    <label>TMDB API Key <span style="font-weight:400;color:#9ca3af;">(for streaming catalog — safe to store here)</span></label>
+    <input type="text" id="tmdbKey" value="817e7d8d25093d17e7c17a4356a32c17">
+  </div>
+
+  <!-- ─────────────────────────────── BOARDING PASS ──────────────────────────── -->
+  <!-- Boarding pass upload — hidden until Gemini key is sorted -->
+  <div style="display:none" id="secBoarding">
+    <label>Upload Boarding Pass <span style="font-weight:400;color:#9ca3af;">(image or PDF)</span></label>
+    <input type="file" id="boardingFile" accept="image/*,.pdf">
+    <button class="btn btn-primary" id="readBtn" onclick="readBoardingPass()">
+      <span class="spinner" id="readSpinner" style="display:none;"></span>
+      Read with Gemini Vision
+    </button>
+    <div id="boardingResult"></div>
+  </div>
+
+  <div class="section" id="secRoute">
+    <h2>✈️ Step 1 — Your Route</h2>
+    <p style="font-size:13px;color:#6b7280;margin-bottom:8px;">Search by route — flight time calculated automatically:</p>
+    <div class="filter-row">
+      <div class="airport-wrap">
+        <label>From</label>
+        <input type="text" id="originInput" placeholder="City or code — e.g. Mumbai, BOM" autocomplete="off"
+          oninput="airportSearch('origin', this.value)" onfocus="airportSearch('origin', this.value)" onblur="delayClose('origin')">
+        <div id="originDropdown" class="airport-dropdown"></div>
+      </div>
+      <div class="airport-wrap">
+        <label>To</label>
+        <input type="text" id="destInput" placeholder="City or code — e.g. London, LHR" autocomplete="off"
+          oninput="airportSearch('dest', this.value)" onfocus="airportSearch('dest', this.value)" onblur="delayClose('dest')">
+        <div id="destDropdown" class="airport-dropdown"></div>
+      </div>
+    </div>
+    <div id="routeResult"></div>
+    <button class="btn btn-ghost" id="useRouteBtn" onclick="useCalculatedRoute()" style="display:none; margin-top:10px;">Use This Route →</button>
+  </div> <!-- end secRoute -->
+
+  <!-- ──────────────────────────────── FLIGHT WINDOW ─────────────────────────── -->
+  <div class="section hidden" id="secFlight">
+    <h2>⏱️ Flight Window</h2>
+    <div id="flightDisplay"></div>
+  </div>
+
+  <!-- ──────────────────────────────── FILTERS ───────────────────────────────── -->
+  <div class="section hidden" id="secFilters">
+    <h2>🎬 Step 2 — Content Filters</h2>
+    <div class="filter-row">
+      <div>
+        <label>Content Type</label>
+        <select id="typeFilter">
+          <option value="all">Movies + TV Shows</option>
+          <option value="movie">Movies Only</option>
+          <option value="tv">TV / Series Only</option>
+        </select>
+      </div>
+      <div>
+        <label>Safety / Nudity Filter</label>
+        <select id="safetyFilter">
+          <option value="all">All Ratings</option>
+          <option value="family">Family Friendly (G / PG / U)</option>
+          <option value="teen">Teen (PG-13 / 12A / UA)</option>
+          <option value="mature">Mature — no extreme content (R / 15)</option>
+        </select>
+      </div>
+    </div>
+    <label>Genres <span style="font-weight:400;color:#9ca3af;">(select any to filter — leave blank for all)</span></label>
+    <div id="genreContainer"><span style="font-size:12px;color:#9ca3af;">Loading…</span></div>
+    <button class="btn btn-primary" onclick="startFetch()">Get Recommendations</button>
+  </div>
+
+  <!-- ──────────────────────────────── RECOMMENDATIONS ──────────────────────── -->
+  <div class="section hidden" id="secRecs">
+    <h2>🎯 Recommendations</h2>
+    <div id="recBar"></div>
+    <div id="recList"></div>
+    <div class="load-more-row">
+      <div id="loadProgressRow" style="display:none;" class="progress-text"><span class="spinner"></span><span id="loadProgressText"></span></div>
+      <button class="btn btn-secondary" id="loadMoreBtn" onclick="loadMoreContent()" style="display:none; margin-top:12px;">Load More</button>
+    </div>
+  </div>
+
+  <!-- ──────────────────────────────── FIT PLANNER ──────────────────────────── -->
+  <div class="section hidden" id="secFit">
+    <h2>🧩 Fit Planner</h2>
+    <p style="font-size:13px;color:#6b7280;margin-bottom:10px;">Finds the best combinations to fill your exact watch window with minimal dead time.</p>
+    <button class="btn btn-primary" onclick="runFitPlanner()">Calculate Best Combos</button>
+    <div id="fitResults"></div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════════════════════════════════
+const TMDB       = 'https://api.themoviedb.org/3';
+const TMDB_IMG   = 'https://image.tmdb.org/t/p/w185';
+const OVERHEAD   = 55; // 30 min boarding + 25 min descent
+
+// Content-rating safety maps — covers US, UK, India, EU common certs
+const CERT_SAFE = {
+  family: new Set([
+    'G','U','PG','TV-Y','TV-Y7','TV-G','TV-PG','ALL','0','6',
+    'Tous publics','FSK 0','FSK 6','U/A 7+','TE','E'
+  ]),
+  teen: new Set([
+    'G','U','PG','PG-13','12','12A','TV-14','UA','U/A','U/A 13+',
+    'U/A 7+','FSK 12','10','13','TV-Y','TV-Y7','TV-G','TV-PG','TE','E'
+  ]),
+  mature: new Set([
+    'G','U','PG','PG-13','R','15','TV-MA','TV-14','UA','A','18',
+    'FSK 16','FSK 18','16','12','12A','U/A','U/A 13+','U/A 7+'
+    // NC-17, X, XXX are intentionally excluded
+  ])
+};
+// Always block — extreme content regardless of user setting
+const ALWAYS_BLOCK = new Set(['NC-17','X','XXX']);
+
+// ═══════════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════════
+const S = {
+  geminiKey:            '',
+  tmdbKey:              '817e7d8d25093d17e7c17a4356a32c17',
+  flightMins:           0,
+  watchMins:            0,
+  countryCode:          'IN',
+  currentPage:          { movie: 1, tv: 1 },
+  totalPages:           { movie: 500, tv: 500 },
+  allContent:           [],
+  selectedGenres:       new Set(),
+  isLoading:            false,
+  fetchSession:         0,
+  trendingIds:          new Set(),
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════════════════
+const $  = id => document.getElementById(id);
+const show = id => $(id).classList.remove('hidden');
+const hide = id => $(id).classList.add('hidden');
+
+// ═══════════════════════════════════════════════════════════════════
+// API KEY PERSISTENCE — localStorage
+// ═══════════════════════════════════════════════════════════════════
+function saveKeys() {
+  const gk = $('geminiKey').value.trim();
+  const tk = $('tmdbKey').value.trim();
+  if (gk) localStorage.setItem('ft_gemini_key', gk);
+  if (tk) localStorage.setItem('ft_tmdb_key', tk);
+}
+
+function loadSavedKeys() {
+  const gk = localStorage.getItem('ft_gemini_key');
+  const tk = localStorage.getItem('ft_tmdb_key');
+  if (gk) $('geminiKey').value = gk;
+  if (tk) $('tmdbKey').value   = tk;
+}
+
+// Load on startup, save on every change
+document.addEventListener('DOMContentLoaded', () => {
+  loadSavedKeys();
+  $('geminiKey').addEventListener('input', saveKeys);
+  $('tmdbKey').addEventListener('input', saveKeys);
+});
+
+function hm(mins) {
+  if (!mins || mins < 0) return '0m';
+  const h = Math.floor(mins / 60), m = mins % 60;
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h`;
+  return `${h}h ${m}m`;
+}
+
+function keys() {
+  S.geminiKey = $('geminiKey').value.trim();
+  S.tmdbKey   = $('tmdbKey').value.trim() || '817e7d8d25093d17e7c17a4356a32c17';
+}
+
+async function toBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload  = () => res(r.result.split(',')[1]);
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+
+function mimeOf(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  return { pdf:'application/pdf', png:'image/png', jpg:'image/jpeg',
+           jpeg:'image/jpeg', webp:'image/webp', heic:'image/heic' }[ext]
+         || file.type || 'image/jpeg';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// COUNTRY DETECTION
+// ═══════════════════════════════════════════════════════════════════
+async function detectCountry() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(async pos => {
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&format=json`);
+      const d = await r.json();
+      S.countryCode = (d.address?.country_code || 'IN').toUpperCase();
+    } catch { /* stay IN */ }
+  }, () => {}, { timeout: 5000 });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// PDF → IMAGE CONVERTER (PDF.js)
+// ═══════════════════════════════════════════════════════════════════
+async function pdfToImageBase64(file) {
+  // PDF.js exposes itself as pdfjsLib when loaded via CDN script tag
+  const lib = window.pdfjsLib;
+  if (!lib) throw new Error('PDF.js failed to load — check your internet connection and refresh.');
+
+  lib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  const buffer = await file.arrayBuffer();
+  const pdf    = await lib.getDocument({ data: buffer }).promise;
+  const page   = await pdf.getPage(1); // boarding passes are always page 1
+
+  const scale    = 1.5; // reduced — still sharp for Gemini, smaller request
+  const viewport = page.getViewport({ scale });
+
+  const canvas  = document.createElement('canvas');
+  canvas.width  = viewport.width;
+  canvas.height = viewport.height;
+  const ctx     = canvas.getContext('2d');
+
+  await page.render({ canvasContext: ctx, viewport }).promise;
+
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+  const b64     = dataUrl.split(',')[1];
+  const sizeKB  = Math.round((b64.length * 3) / 4 / 1024);
+  console.log(`[FlightTime] PDF rendered → ${canvas.width}×${canvas.height}px, ~${sizeKB}KB`);
+  return b64;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// BOARDING PASS READER — GEMINI VISION
+// ═══════════════════════════════════════════════════════════════════
+async function readBoardingPass() {
+  keys();
+  const file   = $('boardingFile').files[0];
+  const result = $('boardingResult');
+
+  if (!file)        { result.innerHTML = '<p class="msg-error">Please select a file first.</p>';            return; }
+  if (!S.geminiKey) { result.innerHTML = '<p class="msg-error">Please enter your Gemini API key above.</p>'; return; }
+
+  $('readBtn').disabled          = true;
+  $('readSpinner').style.display = 'inline-block';
+
+  const PROMPT = `You are a precise boarding pass and flight itinerary parser.
+Extract ALL flight information from this document.
+
+CRITICAL: Return ONLY a raw JSON object — no markdown, no explanation, no backticks. Just the JSON.
+
+{
+  "origin_code": "IATA 3-letter airport code for departure",
+  "destination_code": "IATA 3-letter airport code for final destination",
+  "origin_city": "City name of departure airport",
+  "destination_city": "City name of final arrival airport",
+  "origin_timezone": "IANA timezone e.g. Asia/Kolkata",
+  "destination_timezone": "IANA timezone e.g. Europe/London",
+  "departure_local": "YYYY-MM-DDTHH:MM (local time at origin)",
+  "arrival_local": "YYYY-MM-DDTHH:MM (local time at destination)",
+  "total_duration_minutes": <integer: total door-to-door travel time in minutes, INCLUDE layover ground time>,
+  "airborne_minutes": <integer: total in-air time ONLY, EXCLUDE ground layover time>,
+  "is_direct": <boolean>,
+  "layovers": [
+    {
+      "airport_code": "IATA code",
+      "city": "City name",
+      "layover_duration_minutes": <integer: time spent on the ground at this airport>
+    }
+  ],
+  "airline": "Airline name or null",
+  "flight_number": "e.g. AI101 or null"
+}
+
+TIMEZONE RULES:
+- Convert both local times to UTC, then subtract to get total_duration_minutes
+- airborne_minutes = total_duration_minutes minus sum of all layover_duration_minutes
+- If only one boarding pass leg is visible, set is_direct: true
+- Use null for any field you cannot determine with confidence.`;
+
+  try {
+    let base64, mimeType;
+    const isPDF = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+
+    if (isPDF) {
+      result.innerHTML = '<p class="progress-text"><span class="spinner"></span>Converting PDF to image…</p>';
+      base64   = await pdfToImageBase64(file);
+      mimeType = 'image/jpeg';
+    } else {
+      base64   = await toBase64(file);
+      mimeType = mimeOf(file);
+    }
+
+    result.innerHTML = '<p class="progress-text"><span class="spinner"></span>Sending to Gemini Vision…</p>';
+
+    const b64SizeKB = Math.round((base64.length * 3) / 4 / 1024);
+    console.log(`[FlightTime] Sending to Gemini — mimeType: ${mimeType}, payload: ~${b64SizeKB}KB`);
+
+    let res;
+    try {
+      res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${S.geminiKey}`,
+        {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [
+              { inline_data: { mime_type: mimeType, data: base64 } },
+              { text: PROMPT }
+            ]}],
+            generationConfig: { temperature: 0.05, maxOutputTokens: 1024 }
+          })
+        }
+      );
+    } catch (networkErr) {
+      throw new Error(`Network error — could not reach Gemini API. Check your internet connection. (${networkErr.message})`);
+    }
+
+    if (!res.ok) {
+      let errMsg = `Gemini API error ${res.status}`;
+      try { const e = await res.json(); errMsg = e.error?.message || errMsg; } catch {}
+      if (res.status === 400) errMsg += ' — your API key may be invalid or not enabled for Gemini.';
+      if (res.status === 429) errMsg += ' — rate limit hit, wait a moment and try again.';
+      throw new Error(errMsg);
+    }
+
+    const data = await res.json();
+    const raw  = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    if (!raw) throw new Error('Gemini returned an empty response — try again.');
+
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error('Gemini returned an unrecognised format — try a clearer image.');
+
+    const parsed = JSON.parse(match[0]);
+    if (!parsed.total_duration_minutes && !parsed.airborne_minutes) {
+      throw new Error('Could not determine flight duration from this boarding pass. Please use manual entry.');
+    }
+
+    result.innerHTML = `
+      <p class="msg-success">✅ Boarding pass read successfully!</p>
+      <details><summary>Raw extracted data (click to expand)</summary>
+        <pre>${JSON.stringify(parsed, null, 2)}</pre>
+      </details>
+    `;
+    applyFlight(parsed);
+
+  } catch (err) {
+    result.innerHTML = `<p class="msg-error">❌ ${err.message}</p>`;
+    console.error(err);
+  } finally {
+    $('readBtn').disabled          = false;
+    $('readSpinner').style.display = 'none';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// AIRPORT DATABASE
+// ═══════════════════════════════════════════════════════════════════
+const AIRPORTS = [
+  // India
+  { iata:'BOM', city:'Mumbai',             country:'India',        lat:19.0896,  lng:72.8656  },
+  { iata:'DEL', city:'Delhi',              country:'India',        lat:28.5562,  lng:77.1000  },
+  { iata:'BLR', city:'Bengaluru',          country:'India',        lat:13.1986,  lng:77.7066  },
+  { iata:'HYD', city:'Hyderabad',          country:'India',        lat:17.2403,  lng:78.4294  },
+  { iata:'MAA', city:'Chennai',            country:'India',        lat:12.9900,  lng:80.1693  },
+  { iata:'CCU', city:'Kolkata',            country:'India',        lat:22.6547,  lng:88.4467  },
+  { iata:'COK', city:'Kochi',              country:'India',        lat:10.1520,  lng:76.3919  },
+  { iata:'GOI', city:'Goa',               country:'India',        lat:15.3808,  lng:73.8314  },
+  { iata:'AMD', city:'Ahmedabad',          country:'India',        lat:23.0772,  lng:72.6347  },
+  { iata:'PNQ', city:'Pune',              country:'India',        lat:18.5822,  lng:73.9197  },
+  { iata:'JAI', city:'Jaipur',            country:'India',        lat:26.8242,  lng:75.8122  },
+  { iata:'LKO', city:'Lucknow',           country:'India',        lat:26.7606,  lng:80.8893  },
+  { iata:'IXC', city:'Chandigarh',        country:'India',        lat:30.6735,  lng:76.7885  },
+  { iata:'BBI', city:'Bhubaneswar',       country:'India',        lat:20.2444,  lng:85.8178  },
+  { iata:'VTZ', city:'Visakhapatnam',     country:'India',        lat:17.7212,  lng:83.2245  },
+  { iata:'TRV', city:'Thiruvananthapuram',country:'India',        lat:8.4821,   lng:76.9201  },
+  { iata:'GAU', city:'Guwahati',          country:'India',        lat:26.1061,  lng:91.5859  },
+  { iata:'IXZ', city:'Port Blair',        country:'India',        lat:11.6412,  lng:92.7297  },
+  { iata:'SXR', city:'Srinagar',          country:'India',        lat:33.9871,  lng:74.7742  },
+  { iata:'NAG', city:'Nagpur',            country:'India',        lat:21.0922,  lng:79.0472  },
+  // Middle East
+  { iata:'DXB', city:'Dubai',             country:'UAE',          lat:25.2532,  lng:55.3657  },
+  { iata:'AUH', city:'Abu Dhabi',         country:'UAE',          lat:24.4330,  lng:54.6511  },
+  { iata:'DOH', city:'Doha',              country:'Qatar',        lat:25.2609,  lng:51.6138  },
+  { iata:'RUH', city:'Riyadh',            country:'Saudi Arabia', lat:24.9578,  lng:46.6989  },
+  { iata:'JED', city:'Jeddah',            country:'Saudi Arabia', lat:21.6796,  lng:39.1565  },
+  { iata:'KWI', city:'Kuwait City',       country:'Kuwait',       lat:29.2267,  lng:47.9689  },
+  { iata:'BAH', city:'Manama',            country:'Bahrain',      lat:26.2708,  lng:50.6336  },
+  { iata:'MCT', city:'Muscat',            country:'Oman',         lat:23.5933,  lng:58.2844  },
+  // Europe
+  { iata:'LHR', city:'London',            country:'UK',           lat:51.4700,  lng:-0.4543  },
+  { iata:'LGW', city:'London Gatwick',    country:'UK',           lat:51.1537,  lng:-0.1821  },
+  { iata:'CDG', city:'Paris',             country:'France',       lat:49.0097,  lng:2.5478   },
+  { iata:'FRA', city:'Frankfurt',         country:'Germany',      lat:50.0379,  lng:8.5622   },
+  { iata:'AMS', city:'Amsterdam',         country:'Netherlands',  lat:52.3086,  lng:4.7639   },
+  { iata:'IST', city:'Istanbul',          country:'Turkey',       lat:41.2608,  lng:28.7418  },
+  { iata:'FCO', city:'Rome',              country:'Italy',        lat:41.8003,  lng:12.2389  },
+  { iata:'MAD', city:'Madrid',            country:'Spain',        lat:40.4936,  lng:-3.5668  },
+  { iata:'BCN', city:'Barcelona',         country:'Spain',        lat:41.2971,  lng:2.0785   },
+  { iata:'ZRH', city:'Zürich',            country:'Switzerland',  lat:47.4647,  lng:8.5492   },
+  { iata:'MUC', city:'Munich',            country:'Germany',      lat:48.3538,  lng:11.7861  },
+  { iata:'VIE', city:'Vienna',            country:'Austria',      lat:48.1103,  lng:16.5697  },
+  { iata:'BRU', city:'Brussels',          country:'Belgium',      lat:50.9014,  lng:4.4844   },
+  { iata:'CPH', city:'Copenhagen',        country:'Denmark',      lat:55.6181,  lng:12.6560  },
+  { iata:'ARN', city:'Stockholm',         country:'Sweden',       lat:59.6519,  lng:17.9186  },
+  { iata:'OSL', city:'Oslo',              country:'Norway',       lat:60.1939,  lng:11.1004  },
+  { iata:'HEL', city:'Helsinki',          country:'Finland',      lat:60.3172,  lng:24.9633  },
+  { iata:'LIS', city:'Lisbon',            country:'Portugal',     lat:38.7813,  lng:-9.1359  },
+  { iata:'ATH', city:'Athens',            country:'Greece',       lat:37.9364,  lng:23.9445  },
+  { iata:'WAW', city:'Warsaw',            country:'Poland',       lat:52.1657,  lng:20.9671  },
+  { iata:'PRG', city:'Prague',            country:'Czech Republic',lat:50.1008, lng:14.2600  },
+  { iata:'BUD', city:'Budapest',          country:'Hungary',      lat:47.4298,  lng:19.2611  },
+  // Asia Pacific
+  { iata:'SIN', city:'Singapore',         country:'Singapore',    lat:1.3644,   lng:103.9915 },
+  { iata:'BKK', city:'Bangkok',           country:'Thailand',     lat:13.6900,  lng:100.7501 },
+  { iata:'HKG', city:'Hong Kong',         country:'Hong Kong',    lat:22.3080,  lng:113.9185 },
+  { iata:'NRT', city:'Tokyo Narita',      country:'Japan',        lat:35.7720,  lng:140.3929 },
+  { iata:'HND', city:'Tokyo Haneda',      country:'Japan',        lat:35.5494,  lng:139.7798 },
+  { iata:'ICN', city:'Seoul',             country:'South Korea',  lat:37.4602,  lng:126.4407 },
+  { iata:'KUL', city:'Kuala Lumpur',      country:'Malaysia',     lat:2.7456,   lng:101.7099 },
+  { iata:'CGK', city:'Jakarta',           country:'Indonesia',    lat:-6.1256,  lng:106.6559 },
+  { iata:'SYD', city:'Sydney',            country:'Australia',    lat:-33.9399, lng:151.1753 },
+  { iata:'MEL', city:'Melbourne',         country:'Australia',    lat:-37.6690, lng:144.8410 },
+  { iata:'PEK', city:'Beijing',           country:'China',        lat:40.0799,  lng:116.6031 },
+  { iata:'PVG', city:'Shanghai',          country:'China',        lat:31.1443,  lng:121.8083 },
+  { iata:'CAN', city:'Guangzhou',         country:'China',        lat:23.3925,  lng:113.2988 },
+  { iata:'MNL', city:'Manila',            country:'Philippines',  lat:14.5086,  lng:121.0197 },
+  { iata:'SGN', city:'Ho Chi Minh City',  country:'Vietnam',      lat:10.8188,  lng:106.6520 },
+  { iata:'HAN', city:'Hanoi',             country:'Vietnam',      lat:21.2187,  lng:105.8047 },
+  { iata:'CMB', city:'Colombo',           country:'Sri Lanka',    lat:7.1808,   lng:79.8841  },
+  { iata:'DAC', city:'Dhaka',             country:'Bangladesh',   lat:23.8433,  lng:90.3978  },
+  { iata:'KTM', city:'Kathmandu',         country:'Nepal',        lat:27.6966,  lng:85.3591  },
+  { iata:'MLE', city:'Malé',              country:'Maldives',     lat:4.1918,   lng:73.5290  },
+  { iata:'DPS', city:'Bali',              country:'Indonesia',    lat:-8.7482,  lng:115.1670 },
+  { iata:'PNH', city:'Phnom Penh',        country:'Cambodia',     lat:11.5466,  lng:104.8440 },
+  { iata:'RGN', city:'Yangon',            country:'Myanmar',      lat:16.9073,  lng:96.1332  },
+  // USA
+  { iata:'JFK', city:'New York JFK',      country:'USA',          lat:40.6413,  lng:-73.7781 },
+  { iata:'EWR', city:'New York Newark',   country:'USA',          lat:40.6895,  lng:-74.1745 },
+  { iata:'LAX', city:'Los Angeles',       country:'USA',          lat:33.9425,  lng:-118.4081},
+  { iata:'ORD', city:'Chicago',           country:'USA',          lat:41.9742,  lng:-87.9073 },
+  { iata:'ATL', city:'Atlanta',           country:'USA',          lat:33.6407,  lng:-84.4277 },
+  { iata:'DFW', city:'Dallas',            country:'USA',          lat:32.8998,  lng:-97.0403 },
+  { iata:'SFO', city:'San Francisco',     country:'USA',          lat:37.6213,  lng:-122.3790},
+  { iata:'MIA', city:'Miami',             country:'USA',          lat:25.7959,  lng:-80.2870 },
+  { iata:'BOS', city:'Boston',            country:'USA',          lat:42.3656,  lng:-71.0096 },
+  { iata:'SEA', city:'Seattle',           country:'USA',          lat:47.4502,  lng:-122.3088},
+  { iata:'IAH', city:'Houston',           country:'USA',          lat:29.9902,  lng:-95.3368 },
+  { iata:'DEN', city:'Denver',            country:'USA',          lat:39.8561,  lng:-104.6737},
+  { iata:'LAS', city:'Las Vegas',         country:'USA',          lat:36.0840,  lng:-115.1537},
+  { iata:'MCO', city:'Orlando',           country:'USA',          lat:28.4312,  lng:-81.3081 },
+  // Canada
+  { iata:'YYZ', city:'Toronto',           country:'Canada',       lat:43.6777,  lng:-79.6248 },
+  { iata:'YVR', city:'Vancouver',         country:'Canada',       lat:49.1967,  lng:-123.1815},
+  { iata:'YUL', city:'Montreal',          country:'Canada',       lat:45.4706,  lng:-73.7408 },
+  // Africa
+  { iata:'JNB', city:'Johannesburg',      country:'South Africa', lat:-26.1367, lng:28.2411  },
+  { iata:'CPT', city:'Cape Town',         country:'South Africa', lat:-33.9715, lng:18.6021  },
+  { iata:'NBO', city:'Nairobi',           country:'Kenya',        lat:-1.3192,  lng:36.9275  },
+  { iata:'CAI', city:'Cairo',             country:'Egypt',        lat:30.1219,  lng:31.4056  },
+  { iata:'ADD', city:'Addis Ababa',       country:'Ethiopia',     lat:8.9779,   lng:38.7993  },
+  { iata:'LOS', city:'Lagos',             country:'Nigeria',      lat:6.5774,   lng:3.3212   },
+  { iata:'CMN', city:'Casablanca',        country:'Morocco',      lat:33.3675,  lng:-7.5898  },
+  // South America
+  { iata:'GRU', city:'São Paulo',         country:'Brazil',       lat:-23.4356, lng:-46.4731 },
+  { iata:'GIG', city:'Rio de Janeiro',    country:'Brazil',       lat:-22.8099, lng:-43.2505 },
+  { iata:'EZE', city:'Buenos Aires',      country:'Argentina',    lat:-34.8222, lng:-58.5358 },
+  { iata:'BOG', city:'Bogotá',            country:'Colombia',     lat:4.7016,   lng:-74.1469 },
+  { iata:'SCL', city:'Santiago',          country:'Chile',        lat:-33.3930, lng:-70.7858 },
+  { iata:'MEX', city:'Mexico City',       country:'Mexico',       lat:19.4363,  lng:-99.0721 },
+];
+
+// ═══════════════════════════════════════════════════════════════════
+// AIRPORT AUTOCOMPLETE + ROUTE CALCULATOR
+// ═══════════════════════════════════════════════════════════════════
+let selectedOrigin = null;
+let selectedDest   = null;
+
+function airportSearch(type, query) {
+  const q = query.trim().toLowerCase();
+  const dd = $(type === 'origin' ? 'originDropdown' : 'destDropdown');
+
+  if (q.length < 1) { dd.classList.remove('open'); return; }
+
+  const matches = AIRPORTS.filter(a =>
+    a.iata.toLowerCase().startsWith(q) ||
+    a.city.toLowerCase().includes(q)   ||
+    a.country.toLowerCase().startsWith(q)
+  ).slice(0, 7);
+
+  if (matches.length === 0) { dd.classList.remove('open'); return; }
+
+  dd.innerHTML = matches.map(a => `
+    <div class="ap-opt" onmousedown="selectAirport('${type}', '${a.iata}')">
+      <span class="ap-iata">${a.iata}</span>
+      <span class="ap-city">${a.city}</span>
+      <span class="ap-country">${a.country}</span>
+    </div>
+  `).join('');
+  dd.classList.add('open');
+}
+
+function selectAirport(type, iata) {
+  const airport = AIRPORTS.find(a => a.iata === iata);
+  if (!airport) return;
+
+  if (type === 'origin') {
+    selectedOrigin = airport;
+    $('originInput').value = `${airport.city} (${airport.iata})`;
+    $('originDropdown').classList.remove('open');
+  } else {
+    selectedDest = airport;
+    $('destInput').value = `${airport.city} (${airport.iata})`;
+    $('destDropdown').classList.remove('open');
+  }
+
+  if (selectedOrigin && selectedDest) calcRoute();
+}
+
+function delayClose(type) {
+  setTimeout(() => {
+    const dd = $(type === 'origin' ? 'originDropdown' : 'destDropdown');
+    dd.classList.remove('open');
+  }, 200);
+}
+
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 +
+            Math.cos(lat1 * Math.PI/180) * Math.cos(lat2 * Math.PI/180) * Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function estimateFlightMins(distKm) {
+  // 850 km/h cruise + 45 min for taxi, climb, descent
+  return Math.round((distKm / 850) * 60 + 45);
+}
+
+let calculatedFlightMins = 0;
+
+function calcRoute() {
+  const dist = haversineKm(selectedOrigin.lat, selectedOrigin.lng, selectedDest.lat, selectedDest.lng);
+  calculatedFlightMins = estimateFlightMins(dist);
+
+  $('routeResult').innerHTML = `
+    <div class="msg-info" style="margin-top:10px;">
+      <strong>${selectedOrigin.city} (${selectedOrigin.iata}) → ${selectedDest.city} (${selectedDest.iata})</strong><br>
+      Great-circle distance: ~${Math.round(dist).toLocaleString()} km &nbsp;·&nbsp;
+      Estimated flight time: <strong>${hm(calculatedFlightMins)}</strong>
+    </div>
+  `;
+  $('useRouteBtn').style.display = 'inline-flex';
+}
+
+function useCalculatedRoute() {
+  if (!selectedOrigin || !selectedDest || !calculatedFlightMins) return;
+  applyFlight({
+    origin_code:            selectedOrigin.iata,
+    destination_code:       selectedDest.iata,
+    origin_city:            selectedOrigin.city,
+    destination_city:       selectedDest.city,
+    total_duration_minutes: calculatedFlightMins,
+    airborne_minutes:       calculatedFlightMins,
+    is_direct:              true,
+    layovers:               [],
+    airline:                null,
+    flight_number:          null
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// FLIGHT WINDOW
+// ═══════════════════════════════════════════════════════════════════
+function applyFlight(data) {
+  S.flightMins = data.total_duration_minutes || data.airborne_minutes;
+  S.watchMins  = Math.max(0, S.flightMins - OVERHEAD);
+
+  const layoversHTML = (data.layovers || []).length
+    ? `<div style="margin-top:6px;font-size:13px;">🔄 Layovers: ${data.layovers.map(l =>
+        `<strong>${l.city || l.airport_code}</strong> (${hm(l.layover_duration_minutes)} ground)`
+      ).join(' → ')}</div>`
+    : '';
+
+  const shortWindowNote = S.watchMins < 90
+    ? `<div style="margin-top:8px;font-size:12px;color:#b45309;background:#fffbeb;padding:6px 10px;border-radius:6px;">⚠️ Short window — mostly short films and episodes will fit.</div>`
+    : '';
+
+  $('flightDisplay').innerHTML = `
+    <div class="msg-info">
+      <div style="font-size:15px;font-weight:600;">${data.origin_city || data.origin_code || 'Origin'} → ${data.destination_city || data.destination_code || 'Destination'}</div>
+      ${data.airline ? `<div style="font-size:12px;color:#6b7280;margin-top:2px;">${data.airline}${data.flight_number ? ' · ' + data.flight_number : ''}</div>` : ''}
+      ${layoversHTML}
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid #bfdbfe;">
+        Total journey: <strong>${hm(S.flightMins)}</strong>
+        &nbsp;·&nbsp; Boarding + descent overhead: <strong>${hm(OVERHEAD)}</strong>
+        <div style="margin-top:6px;font-size:16px;font-weight:700;color:#1d4ed8;">⏱ Watch window: ${hm(S.watchMins)}</div>
+      </div>
+      ${shortWindowNote}
+    </div>
+  `;
+
+  show('secFlight');
+  show('secFilters');
+  show('secRecs');
+  show('secFit');
+
+  detectCountry();
+  loadGenres();
+  loadTrending();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// GENRES
+// ═══════════════════════════════════════════════════════════════════
+async function loadGenres() {
+  keys();
+  try {
+    const [mr, tr] = await Promise.all([
+      fetch(`${TMDB}/genre/movie/list?api_key=${S.tmdbKey}&language=en-US`).then(r => r.json()),
+      fetch(`${TMDB}/genre/tv/list?api_key=${S.tmdbKey}&language=en-US`).then(r => r.json())
+    ]);
+    const all    = [...(mr.genres || []), ...(tr.genres || [])];
+    const unique = Array.from(new Map(all.map(g => [g.id, g])).values()).sort((a,b) => a.name.localeCompare(b.name));
+
+    $('genreContainer').innerHTML = unique.map(g =>
+      `<span class="genre-pill" data-id="${g.id}" onclick="toggleGenre(this,${g.id})">${g.name}</span>`
+    ).join('');
+  } catch {
+    $('genreContainer').innerHTML = '<span style="font-size:12px;color:#dc2626;">Failed to load genres — check TMDB key</span>';
+  }
+}
+
+function toggleGenre(el, id) {
+  el.classList.toggle('active');
+  if (el.classList.contains('active')) S.selectedGenres.add(id);
+  else S.selectedGenres.delete(id);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// CONTENT SAFETY
+// ═══════════════════════════════════════════════════════════════════
+function extractCert(releaseDates) {
+  if (!releaseDates?.results) return null;
+  const pref = releaseDates.results.find(r => r.iso_3166_1 === S.countryCode);
+  const us   = releaseDates.results.find(r => r.iso_3166_1 === 'US');
+  const hit  = pref || us;
+  return hit?.release_dates?.find(d => d.certification)?.certification || null;
+}
+
+function extractTVRating(contentRatings) {
+  if (!contentRatings?.results) return null;
+  const pref = contentRatings.results.find(r => r.iso_3166_1 === S.countryCode);
+  const us   = contentRatings.results.find(r => r.iso_3166_1 === 'US');
+  return (pref || us)?.rating || null;
+}
+
+function certOk(cert, level) {
+  if (level === 'all')  return true;
+  if (!cert)            return true;          // unrated — allow (can't confirm unsafe)
+  if (ALWAYS_BLOCK.has(cert)) return false;
+  return CERT_SAFE[level]?.has(cert) ?? true;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TRENDING + QUALITY SIGNALS
+// ═══════════════════════════════════════════════════════════════════
+async function loadTrending() {
+  try {
+    const res  = await fetch(`${TMDB}/trending/all/week?api_key=${S.tmdbKey}&language=en-US`);
+    const data = await res.json();
+    S.trendingIds = new Set((data.results || []).map(r => r.id));
+  } catch { S.trendingIds = new Set(); }
+}
+
+function qualityBadges(item) {
+  const badges = [];
+  if (S.trendingIds.has(item.id))                                          badges.push({ label: '🔥 Trending',  cls: 'badge-trending'  });
+  if ((item.vote_average || 0) >= 8.0 && (item.vote_count || 0) >= 10000) badges.push({ label: '🏆 Acclaimed', cls: 'badge-acclaimed' });
+  else if ((item.vote_average || 0) >= 7.5 && (item.vote_count || 0) >= 5000) badges.push({ label: '✨ Well Rated', cls: 'badge-rated' });
+  return badges;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// STREAMING PROVIDERS
+// ═══════════════════════════════════════════════════════════════════
+function getProviders(watchProviders) {
+  if (!watchProviders?.results) return [];
+  const country = watchProviders.results[S.countryCode] || watchProviders.results['US'] || {};
+  return country.flatrate || []; // flatrate = subscription streaming only
+}
+
+function getWatchLink(watchProviders) {
+  if (!watchProviders?.results) return null;
+  const country = watchProviders.results[S.countryCode] || watchProviders.results['US'] || {};
+  return country.link || null; // JustWatch link — goes to title page with all platform links
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SERIES BUNDLING — TV SHOWS
+// ═══════════════════════════════════════════════════════════════════
+async function bundleTV(show) {
+  try {
+    const details = await fetch(`${TMDB}/tv/${show.id}?api_key=${S.tmdbKey}&append_to_response=content_ratings,watch/providers`).then(r => r.json());
+
+    // Must be on streaming in user's country
+    const providers = getProviders(details['watch/providers']);
+    if (providers.length === 0) return null;
+
+    const avgEpMins    = details.episode_run_time?.[0] || 30;
+    const totalEps     = details.number_of_episodes || 0;
+    const totalSeasons = details.number_of_seasons  || 0;
+    const isMini       = totalEps <= 8 || details.type === 'Miniseries';
+    const cert         = extractTVRating(details.content_ratings);
+
+    // Fetch Season 1 for precise episode runtimes
+    let epsFit   = [];
+    let totalMins = 0;
+    let estimated = false;
+
+    try {
+      const s1 = await fetch(`${TMDB}/tv/${show.id}/season/1?api_key=${S.tmdbKey}`).then(r => r.json());
+      for (const ep of (s1.episodes || [])) {
+        const rt = ep.runtime || avgEpMins;
+        if (totalMins + rt > S.watchMins) break;
+        epsFit.push({ s: ep.season_number, e: ep.episode_number, name: ep.name, rt });
+        totalMins += rt;
+      }
+    } catch {
+      // Fallback: estimate using avg runtime
+      estimated = true;
+      const n   = Math.floor(S.watchMins / avgEpMins);
+      epsFit    = Array.from({ length: n }, (_, i) => ({ s: 1, e: i+1, name: null, rt: avgEpMins }));
+      totalMins = n * avgEpMins;
+    }
+
+    if (epsFit.length === 0) return null;
+
+    const first = epsFit[0], last = epsFit[epsFit.length - 1];
+    const isComplete = isMini && epsFit.length >= totalEps;
+
+    return {
+      id:           show.id,
+      type:         'tv',
+      title:        details.name,
+      poster_path:  details.poster_path,
+      overview:     details.overview,
+      vote_average: details.vote_average,
+      vote_count:   details.vote_count,
+      runtime:      totalMins,
+      cert,
+      providers,
+      watchLink:    getWatchLink(details['watch/providers']),
+      bundle: {
+        epCount:      epsFit.length,
+        totalEps,
+        totalSeasons,
+        from:         `S${first.s}E${first.e}`,
+        to:           `S${last.s}E${last.e}`,
+        kind:         isMini ? 'mini-series' : 'series',
+        isComplete,
+        estimated
+      }
+    };
+  } catch { return null; }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// SERIES BUNDLING — MOVIE COLLECTIONS (multi-part films)
+// ═══════════════════════════════════════════════════════════════════
+async function bundleCollection(collectionId) {
+  try {
+    const col = await fetch(`${TMDB}/collection/${collectionId}?api_key=${S.tmdbKey}`).then(r => r.json());
+    const parts  = [];
+    let totalMins = 0;
+    const sorted = [...(col.parts || [])].sort((a,b) => (a.release_date || '').localeCompare(b.release_date || ''));
+
+    for (const part of sorted) {
+      const d  = await fetch(`${TMDB}/movie/${part.id}?api_key=${S.tmdbKey}`).then(r => r.json());
+      const rt = d.runtime || 0;
+      if (!rt) continue;
+      if (totalMins + rt > S.watchMins) break;
+      parts.push({ id: part.id, title: part.title, runtime: rt, release_date: part.release_date });
+      totalMins += rt;
+    }
+
+    if (parts.length < 2) return null; // single part — not worth bundling
+
+    return {
+      collectionId,
+      collectionName: col.name,
+      parts,
+      total_runtime:  totalMins,
+      poster_path:    col.poster_path
+    };
+  } catch { return null; }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// MOVIE ENRICHMENT (runtime + cert + optional collection)
+// ═══════════════════════════════════════════════════════════════════
+async function enrichMovie(movie) {
+  try {
+    const d    = await fetch(`${TMDB}/movie/${movie.id}?api_key=${S.tmdbKey}&append_to_response=release_dates,watch/providers`).then(r => r.json());
+    const cert      = extractCert(d.release_dates);
+    const providers = getProviders(d['watch/providers']);
+    const rt        = d.runtime || 0;
+
+    // Must be on streaming
+    if (providers.length === 0) return null;
+
+    // Check collection first (multi-part movie)
+    if (d.belongs_to_collection) {
+      const col = await bundleCollection(d.belongs_to_collection.id);
+      if (col) {
+        return {
+          ...movie,
+          type:            'collection',
+          runtime:          col.total_runtime,
+          cert,
+          providers,
+          watchLink:        getWatchLink(d['watch/providers']),
+          collection_data:  col
+        };
+      }
+    }
+
+    if (rt < 30 || rt > S.watchMins) return null;
+    return { ...movie, type: 'movie', runtime: rt, cert, providers, watchLink: getWatchLink(d['watch/providers']) };
+  } catch { return null; }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TMDB FETCH — uses /popular endpoint (confirmed working)
+// ═══════════════════════════════════════════════════════════════════
+async function fetchPage(type, page) {
+  const url = `${TMDB}/${type}/popular?api_key=${S.tmdbKey}&page=${page}&language=en-US`;
+  let res;
+  try {
+    res = await fetch(url);
+  } catch (e) {
+    throw new Error(`Network error reaching TMDB (${e.message}) — check your internet connection`);
+  }
+  if (!res.ok) throw new Error(`TMDB returned ${res.status} — check your API key`);
+  return res.json();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// MAIN FETCH LOOP
+// ═══════════════════════════════════════════════════════════════════
+async function startFetch() {
+  keys();
+  S.allContent  = [];
+  S.currentPage = { movie: 1, tv: 1 };
+  S.totalPages  = { movie: 500, tv: 500 };
+  $('recList').innerHTML  = '';
+  $('recBar').textContent = '';
+  $('loadMoreBtn').style.display = 'none';
+  await loadMoreContent();
+}
+
+async function loadMoreContent() {
+  if (S.isLoading) return;
+  keys();
+  S.isLoading = true;
+  const session = ++S.fetchSession;
+
+  const type   = $('typeFilter').value;
+  const safety = $('safetyFilter').value;
+  const types  = type === 'all' ? ['movie', 'tv'] : [type];
+
+  setProgress(true, 'Fetching…');
+  $('loadMoreBtn').style.display = 'none';
+
+  try {
+    for (const t of types) {
+      if (S.currentPage[t] > S.totalPages[t]) continue;
+
+      const data = await fetchPage(t, S.currentPage[t]);
+      if (session !== S.fetchSession) return;
+
+      S.totalPages[t] = Math.min(data.total_pages || 1, 500);
+      S.currentPage[t]++;
+
+      const items = data.results || [];
+      const BATCH = t === 'movie' ? 5 : 3; // TV calls are heavier
+
+      for (let i = 0; i < items.length; i += BATCH) {
+        if (session !== S.fetchSession) return;
+        const batch = items.slice(i, i + BATCH);
+
+        setProgress(true, `Processing ${t === 'movie' ? 'movies' : 'shows'} ${i+1}–${Math.min(i+BATCH, items.length)} of ${items.length}…`);
+
+        const results = await Promise.allSettled(
+          batch.map(item => t === 'movie' ? enrichMovie(item) : bundleTV(item))
+        );
+
+        for (const r of results) {
+          if (r.status !== 'fulfilled' || !r.value) continue;
+          const item = r.value;
+          if (!certOk(item.cert, safety)) continue;
+          S.allContent.push(item);
+          appendCard(item);
+          $('recBar').textContent = `${S.allContent.length} titles loaded`;
+        }
+      }
+    }
+
+    setProgress(false);
+    $('loadMoreBtn').style.display = 'inline-block';
+
+  } catch (err) {
+    if (session !== S.fetchSession) return;
+    setProgress(false);
+    $('recList').insertAdjacentHTML('beforeend', `<p class="msg-error" style="margin-top:10px;">❌ ${err.message}</p>`);
+    console.error(err);
+  }
+
+  S.isLoading = false;
+}
+
+function setProgress(show, text = '') {
+  $('loadProgressRow').style.display = show ? 'flex' : 'none';
+  $('loadProgressText').textContent  = text;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// RENDER CARD
+// ═══════════════════════════════════════════════════════════════════
+function appendCard(item) {
+  const el  = document.createElement('div');
+  el.className = 'card';
+
+  const img = item.poster_path
+    ? `<img class="card-poster" src="${TMDB_IMG}${item.poster_path}" alt="" loading="lazy">`
+    : `<div class="card-no-poster">${item.type === 'tv' ? '📺' : '🎬'}</div>`;
+
+  let badge = '', meta = '';
+
+  if (item.type === 'movie') {
+    badge = `<span class="badge badge-movie">Movie</span>`;
+    meta  = hm(item.runtime);
+  } else if (item.type === 'tv') {
+    const b = item.bundle;
+    const kindLabel = b.kind === 'mini-series' ? 'Mini-series' : 'Series';
+    badge = `<span class="badge ${b.kind === 'mini-series' ? 'badge-mini' : 'badge-tv'}">${kindLabel}</span>`;
+    const complete  = b.isComplete ? ' ✅ Complete!' : '';
+    const est       = b.estimated  ? '~' : '';
+    meta = `${b.from}–${b.to} · ${b.epCount} ep${b.epCount > 1 ? 's' : ''} · ${est}${hm(item.runtime)}${complete}`;
+  } else if (item.type === 'collection') {
+    const c = item.collection_data;
+    badge = `<span class="badge badge-collection">Multi-part Film</span>`;
+    meta  = `${c.parts.map(p => p.title).join(' + ')} · ${hm(item.runtime)}`;
+  }
+
+  const cert    = item.cert ? `<span class="badge badge-cert">${item.cert}</span>` : '';
+  const rating  = item.vote_average ? `⭐ ${item.vote_average.toFixed(1)}` : '';
+  const title   = item.title || item.name || '';
+  const ov      = (item.overview || '').slice(0, 140) + ((item.overview?.length || 0) > 140 ? '…' : '');
+
+  // Quality badges
+  const qBadges = qualityBadges(item);
+  const qHTML   = qBadges.map(b => `<span class="badge ${b.cls}">${b.label}</span>`).join(' ');
+
+  // Streaming provider logos (max 5)
+  const provHTML = (item.providers || []).slice(0, 5).map(p =>
+    `<img class="provider-logo" src="https://image.tmdb.org/t/p/w45${p.logo_path}" title="${p.provider_name}" alt="${p.provider_name}">`
+  ).join('');
+
+  el.innerHTML = `
+    ${img}
+    <div class="card-body">
+      <div class="card-title">
+        ${item.watchLink
+          ? `<a href="${item.watchLink}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">${title} <span style="font-size:10px;color:#9ca3af;">↗</span></a>`
+          : title}
+      </div>
+      <div class="card-meta">${badge} ${cert} ${rating} · ${meta}</div>
+      ${qHTML ? `<div style="margin-top:4px;">${qHTML}</div>` : ''}
+      ${provHTML ? `<div class="providers-row">${provHTML}</div>` : ''}
+      <div class="card-overview" style="margin-top:4px;">${ov}</div>
+    </div>`;
+
+  $('recList').appendChild(el);
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// FIT PLANNER — BIN-PACKING
+// ═══════════════════════════════════════════════════════════════════
+function runFitPlanner() {
+  if (S.allContent.length === 0) {
+    $('fitResults').innerHTML = '<p class="msg-error">Load recommendations first, then run the planner.</p>';
+    return;
+  }
+
+  const W       = S.watchMins;
+  const movies  = S.allContent.filter(c => (c.type === 'movie' || c.type === 'collection') && c.runtime > 0 && c.runtime <= W);
+  const combos  = [];
+
+  // ① Best single item (highest rated)
+  const best1 = [...S.allContent]
+    .filter(c => c.runtime <= W)
+    .sort((a,b) => (b.vote_average || 0) - (a.vote_average || 0))[0];
+  if (best1) combos.push({ label: '🥇 Best Single Pick', items: [best1], runtime: best1.runtime });
+
+  // ② Best 2-movie combo
+  const c2 = topCombo(movies, 2, W);
+  if (c2) combos.push({ label: '🎬🎬 Best 2-Movie Combo', ...c2 });
+
+  // ③ Best 3-movie combo
+  const c3 = topCombo(movies, 3, W);
+  if (c3) combos.push({ label: '🎬🎬🎬 Best 3-Movie Combo', ...c3 });
+
+  // ④ Completable mini-series
+  const completable = S.allContent
+    .filter(c => c.type === 'tv' && c.bundle?.isComplete)
+    .sort((a,b) => (b.vote_average || 0) - (a.vote_average || 0));
+  if (completable.length > 0) {
+    const bm = completable[0];
+    combos.push({
+      label: '📺 Complete Mini-series',
+      items: [bm],
+      runtime: bm.runtime,
+      note: `Watch all ${bm.bundle.totalEps} episodes of ${bm.title} — start to finish!`
+    });
+  }
+
+  if (combos.length === 0) {
+    $('fitResults').innerHTML = '<p class="msg-error">No combinations found. Try loading more recommendations.</p>';
+    return;
+  }
+
+  $('fitResults').innerHTML = combos.map(c => {
+    const unused = W - c.runtime;
+    return `
+      <div class="fit-combo">
+        <h3>${c.label}</h3>
+        <ul>${c.items.map(i => `<li>${i.title || i.name} — ${hm(i.runtime)}</li>`).join('')}</ul>
+        ${c.note ? `<div class="fit-note">💡 ${c.note}</div>` : ''}
+        <div class="fit-meta">
+          Total: <strong>${hm(c.runtime)}</strong> of your <strong>${hm(W)}</strong> window
+          &nbsp;·&nbsp; Buffer: <strong>${hm(unused)}</strong> remaining
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function topCombo(pool, count, W) {
+  // Work with top 25 by rating for performance (C(25,3) = 2300 combinations max)
+  const top = [...pool]
+    .filter(m => m.runtime <= W)
+    .sort((a,b) => (b.vote_average || 0) - (a.vote_average || 0))
+    .slice(0, 25);
+
+  let bestItems = null, bestScore = 0, bestRuntime = 0;
+
+  function search(start, chosen, runtime, score) {
+    if (chosen.length === count) {
+      if (score > bestScore) { bestScore = score; bestItems = [...chosen]; bestRuntime = runtime; }
+      return;
+    }
+    for (let i = start; i < top.length; i++) {
+      const m = top[i];
+      if (runtime + m.runtime <= W) search(i+1, [...chosen, m], runtime + m.runtime, score + (m.vote_average || 0));
+    }
+  }
+
+  search(0, [], 0, 0);
+  if (!bestItems) return null;
+  return { items: bestItems, runtime: bestRuntime };
+}
+</script>
+</body>
+</html>
